@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>🎬 OmniPlayer AI</title>
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiT21uaVBsYXllciBBSSIsInNob3J0X25hbWUiOiJPbW5pUGxheWVyIiwic3RhcnRfdXJsIjoiLiIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMwYTBhMGEiLCJ0aGVtZV9jb2xvciI6IiMxYTFhMWEifQ==">
+    <style>
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #141414;
+            --bg-tertiary: #1e1e1e;
+            --bg-card: #1a1a1a;
+            --accent: #e50914;
+            --accent-hover: #ff1a25;
+            --accent-glow: rgba(229, 9, 20, 0.3);
+            --text-primary: #ffffff;
+            --text-secondary: #b3b3b3;
+            --text-muted: #666;
+            --border: #2a2a2a;
+            --success: #46d369;
+            --warning: #f5c518;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 8px 32px rgba(0,0,0,0.6);
+            --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+        }
+        .header {
+            position: sticky; top: 0; z-index: 100;
+            background: linear-gradient(180deg, rgba(0,0,0,0.95) 0%, rgba(10,10,10,0.8) 100%);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            padding: 12px 16px; border-bottom: 1px solid var(--border);
+        }
+        .header-inner { display: flex; align-items: center; justify-content: space-between; max-width: 800px; margin: 0 auto; }
+        .logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+        .logo-icon { width: 36px; height: 36px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .header-actions { display: flex; gap: 8px; }
+        .btn-icon {
+            width: 40px; height: 40px; border-radius: 50%; border: none; background: var(--bg-tertiary);
+            color: var(--text-primary); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition);
+        }
+        .btn-icon:active { transform: scale(0.92); background: var(--accent); }
+        .tabs-container { max-width: 800px; margin: 16px auto 0; padding: 0 16px; }
+        .tabs { display: flex; background: var(--bg-secondary); border-radius: var(--radius); padding: 4px; gap: 4px; }
+        .tab {
+            flex: 1; padding: 10px 16px; border: none; background: transparent; color: var(--text-secondary);
+            font-size: 14px; font-weight: 600; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition);
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .tab.active { background: var(--accent); color: white; box-shadow: 0 4px 12px var(--accent-glow); }
+        .main-content { max-width: 800px; margin: 0 auto; padding: 16px; }
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .input-group { margin-bottom: 16px; }
+        .input-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .input-wrapper { display: flex; gap: 8px; }
+        .text-input {
+            flex: 1; padding: 14px 16px; background: var(--bg-secondary); border: 2px solid var(--border);
+            border-radius: var(--radius); color: var(--text-primary); font-size: 15px; outline: none; transition: var(--transition);
+        }
+        .text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow); }
+        .text-input::placeholder { color: var(--text-muted); }
+        .btn-primary {
+            padding: 14px 24px; background: var(--accent); color: white; border: none; border-radius: var(--radius);
+            font-size: 15px; font-weight: 700; cursor: pointer; transition: var(--transition); white-space: nowrap; display: flex; align-items: center; gap: 6px;
+        }
+        .btn-primary:active { transform: scale(0.95); background: var(--accent-hover); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .upload-zone {
+            border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px 16px; text-align: center;
+            cursor: pointer; transition: var(--transition); background: var(--bg-secondary); position: relative; overflow: hidden;
+        }
+        .upload-zone:active { border-color: var(--accent); background: rgba(229, 9, 20, 0.05); }
+        .upload-zone.has-file { border-color: var(--success); background: rgba(70, 211, 105, 0.05); }
+        .upload-icon { font-size: 48px; margin-bottom: 12px; }
+        .upload-text { font-size: 15px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+        .upload-hint { font-size: 13px; color: var(--text-muted); }
+        .upload-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .file-info {
+            display: none; margin-top: 12px; padding: 12px; background: var(--bg-tertiary);
+            border-radius: var(--radius-sm); font-size: 14px; color: var(--text-secondary); align-items: center; gap: 8px;
+        }
+        .file-info.visible { display: flex; }
+        .subtitle-section {
+            margin-top: 16px; padding: 16px; background: var(--bg-card);
+            border-radius: var(--radius); border: 1px solid var(--border);
+        }
+        .subtitle-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .subtitle-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+        .lang-select {
+            width: 100%; padding: 10px 12px; background: var(--bg-secondary); border: 1px solid var(--border);
+            border-radius: var(--radius-sm); color: var(--text-primary); font-size: 14px; outline: none;
+            appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23b3b3b3' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 12px center;
+        }
+        .lang-select:focus { border-color: var(--accent); }
+        .ai-status {
+            font-size: 12px; margin-top: 8px; display: none; align-items: center; gap: 6px; padding: 8px;
+            background: var(--bg-secondary); border-radius: 6px; border: 1px solid var(--border);
+        }
+        .ai-status.visible { display: flex; }
+        .ai-status.loading { color: var(--warning); }
+        .ai-status.ready { color: var(--success); }
+        .player-container {
+            position: relative; width: 100%; background: #000; border-radius: var(--radius);
+            overflow: hidden; margin-bottom: 16px; aspect-ratio: 16/9; display: none;
+        }
+        .player-container.visible { display: block; }
+        .player-container video { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .controls-overlay {
+            position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end;
+            background: linear-gradient(transparent 40%, rgba(0,0,0,0.85) 100%); opacity: 1; transition: opacity 0.3s;
+        }
+        .controls-overlay.hidden { opacity: 0; pointer-events: none; }
+        .controls-top { position: absolute; top: 0; left: 0; right: 0; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; transition: var(--transition); }
+        .controls-bottom { padding: 12px 16px 16px; transition: var(--transition); }
+        .progress-container { width: 100%; height: 20px; display: flex; align-items: center; cursor: pointer; margin-bottom: 8px; position: relative; }
+        .progress-bar-bg { width: 100%; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; overflow: hidden; transition: height 0.1s; }
+        .progress-container:hover .progress-bar-bg { height: 6px; }
+        .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; width: 0%; transition: width 0.1s linear; }
+        .controls-row { display: flex; align-items: center; justify-content: space-between; }
+        .controls-left, .controls-right { display: flex; align-items: center; gap: 4px; }
+        .ctrl-btn {
+            width: 40px; height: 40px; border: none; background: transparent; color: white;
+            font-size: 20px; cursor: pointer; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: var(--transition);
+        }
+        .ctrl-btn:active { background: rgba(255,255,255,0.15); transform: scale(0.9); }
+        .ctrl-btn.play-btn { width: 48px; height: 48px; font-size: 24px; }
+        .time-text { font-size: 13px; font-weight: 600; color: white; padding: 0 8px; font-variant-numeric: tabular-nums; }
+        .big-play-btn {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 72px; height: 72px; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3); border-radius: 50%; display: none;
+            align-items: center; justify-content: center; cursor: pointer; z-index: 10; transition: var(--transition);
+        }
+        .big-play-btn.visible { display: flex; }
+        .big-play-btn:active { transform: translate(-50%, -50%) scale(0.9); }
+        .big-play-btn span { font-size: 32px; margin-left: 4px; }
+        .center-icon {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            font-size: 48px; opacity: 0; pointer-events: none; z-index: 5; transition: all 0.3s;
+        }
+        .center-icon.animate { animation: centerPop 0.5s ease forwards; }
+        @keyframes centerPop {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 0.6; }
+            100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+        }
+        .subtitle-display {
+            position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8); color: #ffd700; padding: 6px 16px;
+            border-radius: 6px; font-size: 16px; font-weight: 600; text-align: center;
+            max-width: 90%; word-wrap: break-word; pointer-events: none; z-index: 8; display: none;
+        }
+        .subtitle-display.visible { display: block; }
+        .error-overlay {
+            position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.8); z-index: 6;
+        }
+        .error-overlay.visible { display: flex; }
+        .error-icon { font-size: 48px; margin-bottom: 12px; }
+        .error-message { font-size: 14px; color: var(--text-secondary); text-align: center; padding: 0 24px; line-height: 1.5; }
+        .error-retry {
+            margin-top: 16px; padding: 10px 24px; background: var(--accent); color: white; border: none;
+            border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .speed-badge {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.7); color: white; padding: 8px 16px; border-radius: 8px;
+            font-size: 14px; font-weight: 700; pointer-events: none; z-index: 15; display: none;
+        }
+        .speed-badge.visible { display: block; animation: speedFade 0.8s ease forwards; }
+        @keyframes speedFade {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .loading-model {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.9); z-index: 20;
+            display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+        }
+        .loading-model.visible { display: flex; }
+        .spinner { width: 32px; height: 32px; border: 4px solid rgba(255,255,255,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .toast-container { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+        .toast {
+            padding: 12px 24px; background: var(--bg-tertiary); border: 1px solid var(--border);
+            border-radius: 50px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow);
+            animation: toastIn 0.3s ease, toastOut 0.3s ease 2.7s forwards; white-space: nowrap; backdrop-filter: blur(20px);
+        }
+        .toast.success { border-color: var(--success); }
+        .toast.error { border-color: var(--accent); }
+        .toast.warning { border-color: var(--warning); }
+        @keyframes toastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes toastOut { from { opacity: 1; } to { opacity: 0; transform: translateY(20px); } }
+        @media (min-width: 640px) {
+            .main-content { padding: 24px; }
+            .subtitle-display { font-size: 20px; bottom: 90px; }
+            .big-play-btn { width: 88px; height: 88px; }
+            .big-play-btn span { font-size: 40px; }
+        }
+    </style>
+</head>
+<body>
+<header class="header">
+    <div class="header-inner">
+        <div class="logo"><div class="logo-icon">▶</div><span>OmniPlayer AI</span></div>
+        <div class="header-actions"><button class="btn-icon" onclick="toggleFullscreen()" title="Fullscreen">⛶</button></div>
+    </div>
+</header>
+
+<div class="tabs-container">
+    <div class="tabs">
+        <button class="tab active" data-tab="online" onclick="switchTab('online')">🌐 Online</button>
+        <button class="tab" data-tab="offline" onclick="switchTab('offline')">📁 Offline</button>
+    </div>
+</div>
+
+<div class="main-content">
+    <div class="tab-content active" id="tab-online">
+        <div class="input-group">
+            <label class="input-label">URL Video (MP4, WebM, MKV, M3U8, MPD)</label>
+            <div class="input-wrapper">
+                <input type="url" class="text-input" id="videoUrl" placeholder="https://esempio.com/video.mp4" autocomplete="off">
+                <button class="btn-primary" onclick="loadOnlineVideo()">▶ Play</button>
+            </div>
+        </div>
+        <div class="subtitle-section">
+            <div class="subtitle-header"><span class="subtitle-title">🤖 Sottotitoli AI</span></div>
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                <select class="lang-select" id="subtitleLangOnline">
+                    <option value="it">🇮🇹 Italiano</option>
+                    <option value="en">🇬🇧 English</option>
+                    <option value="es">🇪🇸 Español</option>
+                    <option value="fr">🇫🇷 Français</option>
+                    <option value="de">🇩🇪 Deutsch</option>
+                    <option value="pt">🇵🇹 Português</option>
+                    <option value="ru">🇷🇺 Русский</option>
+                    <option value="ja">🇯🇵 日本語</option>
+                    <option value="zh">🇨🇳 中文</option>
+                    <option value="ar">🇸🇦 العربية</option>
+                    <option value="ko">🇰🇷 한국어</option>
+                    <option value="hi">🇮🇳 हिन्दी</option>
+                </select>
+                <button class="btn-primary" id="aiToggleOnline" onclick="toggleAutoSubtitles('online')" style="padding:10px 16px; font-size:13px;">🎙 Attiva AI</button>
+            </div>
+            <div class="ai-status" id="aiStatusOnline">Inizializzazione modello...</div>
+        </div>
+    </div>
+
+    <div class="tab-content" id="tab-offline">
+        <div class="input-group">
+            <label class="input-label">File Video Locale</label>
+            <div class="upload-zone" id="uploadZone">
+                <div class="upload-icon">🎬</div>
+                <div class="upload-text">Tocca per selezionare un video</div>
+                <div class="upload-hint">MP4, WebM, MKV, AVI, MOV, FLV</div>
+                <input type="file" accept="video/*" onchange="handleVideoUpload(event)">
+            </div>
+            <div class="file-info" id="fileInfo"><span>📄</span><span id="fileName"></span></div>
+        </div>
+        <div class="subtitle-section">
+            <div class="subtitle-header"><span class="subtitle-title">🤖 Sottotitoli AI</span></div>
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                <select class="lang-select" id="subtitleLangOffline">
+                    <option value="it">🇮🇹 Italiano</option>
+                    <option value="en">🇬🇧 English</option>
+                    <option value="es">🇪🇸 Español</option>
+                    <option value="fr">🇫🇷 Français</option>
+                    <option value="de">🇩🇪 Deutsch</option>
+                    <option value="pt">🇵🇹 Português</option>
+                    <option value="ru">🇷🇺 Русский</option>
+                    <option value="ja">🇯🇵 日本語</option>
+                    <option value="zh">🇨🇳 中文</option>
+                    <option value="ar">🇸🇦 العربية</option>
+                    <option value="ko">🇰🇷 한국어</option>
+                    <option value="hi">🇮🇳 हिन्दी</option>
+                </select>
+                <button class="btn-primary" id="aiToggleOffline" onclick="toggleAutoSubtitles('offline')" style="padding:10px 16px; font-size:13px;">🎙 Attiva AI</button>
+            </div>
+            <div class="ai-status" id="aiStatusOffline">Inizializzazione modello...</div>
+        </div>
+    </div>
+
+    <div class="player-container" id="playerContainer">
+        <video id="videoPlayer" playsinline webkit-playsinline preload="metadata" crossorigin="anonymous"></video>
+        <div class="big-play-btn" id="bigPlayBtn" onclick="togglePlay()"><span>▶</span></div>
+        <div class="center-icon" id="centerIcon"></div>
+        <div class="speed-badge" id="speedBadge"></div>
+        <div class="subtitle-display" id="subtitleDisplay"></div>
+        <div class="error-overlay" id="errorOverlay">
+            <div class="error-icon">😵</div>
+            <div class="error-message" id="errorMessage">Errore nel caricamento</div>
+            <button class="error-retry" onclick="retryPlay()">Riprova</button>
+        </div>
+        <div class="loading-model" id="loadingModel">
+            <div class="spinner"></div>
+            <div style="font-size:14px; font-weight:600;">Scaricamento modello AI...</div>
+            <div style="font-size:12px; color:var(--text-muted);">~80MB (una volta solo)</div>
+        </div>
+        <div class="controls-overlay" id="controlsOverlay">
+            <div class="controls-top">
+                <button class="ctrl-btn" onclick="goBack()" style="font-size:16px;">←</button>
+                <span style="font-size:14px; font-weight:600; color:white;" id="videoTitle">Video</span>
+                <div style="width:40px;"></div>
+            </div>
+            <div class="controls-bottom">
+                <div class="progress-container" id="progressContainer">
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+                </div>
+                <div class="controls-row">
+                    <div class="controls-left">
+                        <button class="ctrl-btn play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+                        <span class="time-text" id="timeText">0:00 / 0:00</span>
+                    </div>
+                    <div class="controls-right">
+                        <button class="ctrl-btn" onclick="toggleSubtitle()" id="subtitleBtn" title="Sottotitoli">💬</button>
+                        <button class="ctrl-btn" onclick="toggleSpeed()" id="speedBtn" title="Velocità">1x</button>
+                        <button class="ctrl-btn" onclick="togglePiP()" title="PiP">📌</button>
+                        <button class="ctrl-btn" onclick="toggleFullscreen()" title="Fullscreen">⛶</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="toast-container" id="toastContainer"></div>
+
+<script type="module">
+    import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.3.2';
+    
+    // Stato globale
+    const state = {
+        mode: 'online', isPlaying: false, aiEnabled: false, aiReady: false,
+        aiEngine: null, aiTranscriber: null, aiRecorder: null, aiChunks: [],
+        aiSubtitles: [], aiSyncOffset: 0, aiInterval: null,
+        playbackRate: 1, controlsTimeout: null, currentVideoUrl: null, currentFileUrl: null,
+        langMap: { it:'italian', en:'english', es:'spanish', fr:'french', de:'german', pt:'portuguese', ru:'russian', ja:'japanese', zh:'chinese', ar:'arabic', ko:'korean', hi:'hindi' }
+    };
+
+    const video = document.getElementById('videoPlayer');
+    const playerContainer = document.getElementById('playerContainer');
+    const controlsOverlay = document.getElementById('controlsOverlay');
+    const progressFill = document.getElementById('progressFill');
+    const timeText = document.getElementById('timeText');
+    const playBtn = document.getElementById('playBtn');
+    const bigPlayBtn = document.getElementById('bigPlayBtn');
+    const subtitleDisplay = document.getElementById('subtitleDisplay');
+    const errorOverlay = document.getElementById('errorOverlay');
+    const loadingModel = document.getElementById('loadingModel');
+
+    window.switchTab = (tab) => {
+        state.mode = tab;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.getElementById(`tab-${tab}`).classList.add('active');
+    };
+
+    window.loadOnlineVideo = () => {
+        const url = document.getElementById('videoUrl').value.trim();
+        if (!url) return showToast('Inserisci un URL valido', 'error');
+        loadVideoSource(url, extractFileName(url));
+    };
+
+    window.handleVideoUpload = (event) => {
+        const file = event.target.files[0];
+        if (!file || !file.type.startsWith('video/')) return showToast('Seleziona un file video valido', 'error');
+        if (state.currentFileUrl) URL.revokeObjectURL(state.currentFileUrl);
+        state.currentFileUrl = URL.createObjectURL(file);
+        loadVideoSource(state.currentFileUrl, file.name);
+        document.getElementById('fileName').textContent = `${file.name} (${formatFileSize(file.size)})`;
+        document.getElementById('fileInfo').classList.add('visible');
+        document.getElementById('uploadZone').classList.add('has-file');
+    };
+
+    function loadVideoSource(src, title) {
+        // Reset
+        if (state.aiEnabled) stopAI();
+        video.pause();
+        video.src = '';
+        errorOverlay.classList.remove('visible');
+        bigPlayBtn.classList.add('visible');
+        playerContainer.classList.add('visible');
+        document.getElementById('videoTitle').textContent = title;
+
+        // Format detection & player init
+        const isHLS = src.includes('.m3u8');
+        const isDASH = src.includes('.mpd');
+        
+        if (isHLS) {
+            if (!window.Hls) loadCDN('https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js', () => {
+                const hls = new Hls({ maxBufferLength: 30, maxMaxBufferLength: 60 });
+                hls.loadSource(src);
+                hls.attachMedia(video);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+                hls.on(Hls.Events.ERROR, (_, data) => handlePlayerError(data));
+            });
+        } else if (isDASH) {
+            if (!window.dashjs) loadCDN('https://cdn.dashjs.org/latest/dash.all.min.js', () => {
+                const player = dashjs.MediaPlayer().create();
+                player.initialize(video, src, true);
+                player.on(dashjs.MediaPlayer.events.ERROR, handlePlayerError);
+            });
+        } else {
+            video.src = src;
+            video.load();
+        }
+        
+        state.currentVideoUrl = src;
+        playerContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    window.togglePlay = () => {
+        video.paused ? video.play().catch(() => {}) : video.pause();
+    };
+
+    window.goBack = () => {
+        playerContainer.classList.remove('visible');
+        video.pause();
+        video.src = '';
+        if (state.currentFileUrl) URL.revokeObjectURL(state.currentFileUrl);
+        state.currentVideoUrl = state.currentFileUrl = null;
+        stopAI();
+    };
+
+    window.retryPlay = () => {
+        errorOverlay.classList.remove('visible');
+        if (state.currentVideoUrl) loadVideoSource(state.currentVideoUrl, document.getElementById('videoTitle').textContent);
+    };
+
+    window.toggleFullscreen = () => {
+        if (!document.fullscreenElement) (playerContainer.requestFullscreen || playerContainer.webkitRequestFullscreen).call(playerContainer);
+        else (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    };
+
+    window.toggleSpeed = () => {
+        const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+        state.playbackRate = speeds[(speeds.indexOf(state.playbackRate) + 1) % speeds.length];
+        video.playbackRate = state.playbackRate;
+        document.getElementById('speedBtn').textContent = state.playbackRate === 1 ? '1x' : `${state.playbackRate}x`;
+        showBadge(`${state.playbackRate}x`);
+    };
+
+    window.togglePiP = async () => {
+        if (document.pictureInPictureElement) document.exitPictureInPicture();
+        else if (document.pictureInPictureEnabled) video.requestPictureInPicture().catch(() => showToast('PiP non supportato', 'error'));
+    };
+
+    window.toggleSubtitle = () => {
+        state.aiEnabled = !state.aiEnabled;
+        document.getElementById('subtitleBtn').style.opacity = state.aiEnabled ? '1' : '0.5';
+        if (!state.aiEnabled) subtitleDisplay.classList.remove('visible');
+    };
+
+    // AI Subtitle Engine
+    window.toggleAutoSubtitles = async (mode) => {
+        const lang = document.getElementById(`subtitleLang${capitalize(mode)}`).value;
+        const statusEl = document.getElementById(`aiStatus${capitalize(mode)}`);
+        
+        if (state.aiReady && state.aiEnabled) {
+            state.aiEnabled = false;
+            stopAI();
+            statusEl.className = 'ai-status';
+            statusEl.textContent = 'Sottotitoli AI disattivati';
+            return;
+        }
+
+        if (!state.aiReady) {
+            statusEl.className = 'ai-status loading';
+            statusEl.textContent = '⏳ Inizializzazione modello Whisper...';
+            statusEl.classList.add('visible');
+            loadingModel.classList.add('visible');
+
+            try {
+                env.allowLocalModels = false;
+                env.useBrowserCache = true;
+                state.aiTranscriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', { progress_callback: (data) => {
+                    if (data.status === 'progress') statusEl.textContent = `⏳ Download modello: ${Math.round(data.progress)}%`;
+                }});
+                state.aiReady = true;
+                loadingModel.classList.remove('visible');
+                statusEl.className = 'ai-status ready';
+                statusEl.textContent = '✅ Modello pronto. Riproduzione avviata per trascrivere.';
+            } catch (e) {
+                loadingModel.classList.remove('visible');
+                statusEl.textContent = `❌ Errore: ${e.message}`;
+                showToast('Errore inizializzazione AI', 'error');
+                return;
+            }
+        }
+
+        state.aiEnabled = true;
+        startAI(lang);
+        statusEl.textContent = '🎙 Trascrizione AI attiva';
+        showToast('Sottotitoli AI generati automaticamente');
+    };
+
+    function startAI(langCode) {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioCtx.createMediaElementSource(video);
+        const dest = audioCtx.createMediaStreamDestination();
+        source.connect(dest);
+        source.connect(audioCtx.destination);
+
+        state.aiRecorder = new MediaRecorder(dest.stream, { mimeType: 'audio/webm' });
+        state.aiChunks = [];
+        state.aiSubtitles = [];
+        state.aiSyncOffset = 0;
+        state.aiEngine = { audioCtx, source };
+
+        state.aiRecorder.ondataavailable = e => state.aiChunks.push(e.data);
+        state.aiRecorder.onstop = async () => {
+            const blob = new Blob(state.aiChunks, { type: 'audio/webm' });
+            if (blob.size > 0) {
+                const arrayBuffer = await blob.arrayBuffer();
+                const float32 = new Float32Array(arrayBuffer.byteLength / 4);
+                new DataView(arrayBuffer).forEach((_, i) => float32[i] = new DataView(arrayBuffer).getFloat32(i*4, true));
+                
+                try {
+                    const result = await state.aiTranscriber(float32, { language: state.langMap[langCode] || 'english', chunk_length_s: 15 });
+                    const startTime = state.aiSyncOffset;
+                    const text = result.text.trim();
+                    if (text) state.aiSubtitles.push({ start: startTime, end: startTime + 15, text });
+                } catch (e) { console.warn('AI transc error:', e); }
+            }
+            if (state.aiEnabled && !video.paused) startAI(document.getElementById(`subtitleLang${capitalize(state.mode)}`).value);
+        };
+
+        state.aiInterval = setInterval(updateSubtitleDisplay, 200);
+        video.addEventListener('timeupdate', syncAI);
+        state.aiRecorder.start(10000);
+    }
+
+    function syncAI() {
+        state.aiSyncOffset = video.currentTime;
+        // Restart chunks on seek
+        if (state.aiRecorder && state.aiRecorder.state === 'recording') {
+            state.aiChunks = [];
+            state.aiSyncOffset = video.currentTime;
+        }
+    }
+
+    function updateSubtitleDisplay() {
+        if (!state.aiEnabled || state.aiSubtitles.length === 0) return;
+        const current = video.currentTime;
+        const active = state.aiSubtitles.find(s => current >= s.start && current <= s.end);
+        if (active) {
+            subtitleDisplay.textContent = active.text;
+            subtitleDisplay.classList.add('visible');
+        } else {
+            subtitleDisplay.classList.remove('visible');
+        }
+    }
+
+    function stopAI() {
+        state.aiEnabled = false;
+        if (state.aiRecorder && state.aiRecorder.state === 'recording') state.aiRecorder.stop();
+        if (state.aiInterval) clearInterval(state.aiInterval);
+        if (state.aiEngine) state.aiEngine.source.disconnect();
+        video.removeEventListener('timeupdate', syncAI);
+        subtitleDisplay.classList.remove('visible');
+    }
+
+    // Video Events
+    video.addEventListener('play', () => {
+        state.isPlaying = true;
+        playBtn.textContent = '⏸';
+        bigPlayBtn.classList.remove('visible');
+        showControls();
+    });
+    video.addEventListener('pause', () => {
+        state.isPlaying = false;
+        playBtn.textContent = '▶';
+        bigPlayBtn.classList.add('visible');
+        showControls();
+    });
+    video.addEventListener('timeupdate', () => {
+        if (video.duration) {
+            progressFill.style.width = `${(video.currentTime / video.duration) * 100}%`;
+            timeText.textContent = `${secondsToTime(video.currentTime)} / ${secondsToTime(video.duration)}`;
+        }
+    });
+    video.addEventListener('error', (e) => {
+        const msgs = ['Interrotto', 'Rete: verifica connessione/CORS', 'Decodifica fallita', 'Formato non supportato'];
+        document.getElementById('errorMessage').textContent = msgs[video.error?.code - 1] || 'Errore sconosciuto';
+        errorOverlay.classList.add('visible');
+        bigPlayBtn.classList.remove('visible');
+    });
+
+    // Controls
+    function showControls() {
+        controlsOverlay.classList.remove('hidden');
+        clearTimeout(state.controlsTimeout);
+        if (state.isPlaying) state.controlsTimeout = setTimeout(hideControls, 3500);
+    }
+    function hideControls() { if (state.isPlaying) controlsOverlay.classList.add('hidden'); }
+    playerContainer.addEventListener('click', e => {
+        if (!e.target.closest('.controls-overlay')) controlsOverlay.classList.contains('hidden') ? showControls() : hideControls();
+    });
+
+    // Progress Drag
+    const progressContainer = document.getElementById('progressContainer');
+    let isDragging = false;
+    progressContainer.addEventListener('mousedown', e => { isDragging = true; seek(e); });
+    progressContainer.addEventListener('touchstart', e => { isDragging = true; seek(e); }, { passive: true });
+    document.addEventListener('mousemove', e => { if (isDragging) seek(e); });
+    document.addEventListener('touchmove', e => { if (isDragging) seek(e); }, { passive: true });
+    document.addEventListener('mouseup', () => isDragging = false);
+    document.addEventListener('touchend', () => isDragging = false);
+    function seek(e) {
+        const rect = progressContainer.getBoundingClientRect();
+        const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+        const pct = Math.max(0, Math.min(1, x / rect.width));
+        video.currentTime = pct * video.duration;
+        progressFill.style.width = `${pct * 100}%`;
+    }
+
+    // Keyboard
+    document.addEventListener('keydown', e => {
+        if (!playerContainer.classList.contains('visible')) return;
+        if (e.key === ' ' || e.key === 'k') { e.preventDefault(); togglePlay(); }
+        if (e.key === 'ArrowLeft') video.currentTime = Math.max(0, video.currentTime - 5);
+        if (e.key === 'ArrowRight') video.currentTime = Math.min(video.duration, video.currentTime + 5);
+        if (e.key === 'f') toggleFullscreen();
+        if (e.key === 's') toggleSubtitle();
+    });
+
+    // Utils
+    function showBadge(text) {
+        const badge = document.getElementById('speedBadge');
+        badge.textContent = text;
+        badge.classList.remove('visible');
+        void badge.offsetWidth;
+        badge.classList.add('visible');
+    }
+    function secondsToTime(s) {
+        const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+        return `${m}:${sec.toString().padStart(2, '0')}`;
+    }
+    function extractFileName(url) {
+        try { return decodeURIComponent(new URL(url).pathname.split('/').pop()) || url; } catch { return url; }
+    }
+    function formatFileSize(b) { return b < 1024 ? b+'B' : b < 1048576 ? (b/1024).toFixed(1)+'KB' : (b/1048576).toFixed(1)+'MB'; }
+    function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+    function showToast(msg, type='') {
+        const c = document.getElementById('toastContainer');
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = msg;
+        c.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+    }
+    function loadCDN(url, cb) {
+        const s = document.createElement('script');
+        s.src = url;
+        s.onload = cb;
+        document.head.appendChild(s);
+    }
+    function handlePlayerError(data) {
+        showToast(`Errore streaming: ${data.details || data.message}`, 'error');
+        console.warn('Player error:', data);
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('videoUrl').addEventListener('keydown', e => { if (e.key === 'Enter') loadOnlineVideo(); });
+    });
+</script>
+</body>
+</html>
